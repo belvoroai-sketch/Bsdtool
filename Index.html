@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחולל סטורי מוצר</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@900&family=Anton&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#111; min-height:100vh; font-family:'Rubik',sans-serif; padding:20px 16px 40px; color:#fff; }
+h1 { text-align:center; font-size:1.4rem; font-weight:900; margin-bottom:24px; }
+h1 span { color:#ff3cac; }
+
+.layout { max-width:860px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+@media(max-width:620px){ .layout{ grid-template-columns:1fr; } }
+
+.input-panel { background:#1e1e1e; border-radius:18px; padding:22px; border:1px solid #2a2a2a; }
+.input-panel h2 { font-size:0.72rem; font-weight:700; color:#666; margin-bottom:16px; text-transform:uppercase; letter-spacing:1.5px; }
+
+.upload-zone { border:2px dashed #333; border-radius:12px; padding:18px; text-align:center; cursor:pointer; transition:all 0.2s; margin-bottom:16px; background:#161616; min-height:130px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6px; }
+.upload-zone:hover { border-color:#ff3cac; background:#1a0a12; }
+.upload-zone img { max-width:100%; max-height:120px; border-radius:8px; object-fit:contain; }
+.upload-zone .icon { font-size:2.2rem; }
+.upload-zone p { color:#555; font-size:0.8rem; }
+input[type="file"] { display:none; }
+
+.field { margin-bottom:12px; }
+.field label { display:block; font-size:0.72rem; color:#555; margin-bottom:5px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; }
+.field input { width:100%; padding:10px 13px; border:1.5px solid #2a2a2a; border-radius:9px; color:#fff; font-size:0.95rem; font-family:'Rubik',sans-serif; outline:none; transition:border-color 0.2s; background:#161616; direction:ltr; }
+.field input:focus { border-color:#ff3cac; }
+.field input::placeholder { color:#444; }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+.tag-section { margin-bottom:14px; }
+.tag-section label { display:block; font-size:0.72rem; color:#555; margin-bottom:6px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; }
+.tag-presets { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.tag-preset { padding:5px 10px; background:#2a2a2a; border:1px solid #333; border-radius:20px; color:#aaa; font-size:0.72rem; cursor:pointer; font-family:'Rubik',sans-serif; transition:all 0.15s; }
+.tag-preset:hover { background:#ff3cac; color:#fff; border-color:#ff3cac; }
+
+.color-section { margin-bottom:14px; }
+.color-section > label { display:block; font-size:0.72rem; color:#555; margin-bottom:7px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; }
+.dual-color-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:10px; }
+.color-slot { display:flex; flex-direction:column; gap:6px; }
+.slot-label { font-size:0.68rem; color:#666; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+.color-chips { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { width:28px; height:28px; border-radius:50%; cursor:pointer; border:3px solid transparent; transition:transform 0.15s, border-color 0.15s; flex-shrink:0; }
+.chip:hover { transform:scale(1.15); }
+.chip.active { border-color:#fff; transform:scale(1.12); }
+.color-combo-preview { background:#161616; border-radius:10px; padding:8px 12px; text-align:center; border:1px solid #2a2a2a; }
+
+.generate-btn { width:100%; padding:13px; background:linear-gradient(135deg,#ff3cac,#ff6b35); color:#fff; font-weight:900; font-size:1rem; border:none; border-radius:11px; cursor:pointer; font-family:'Rubik',sans-serif; transition:transform 0.15s, opacity 0.2s; }
+.generate-btn:hover { transform:scale(1.02); }
+.generate-btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+/* PREVIEW */
+.preview-panel { display:flex; flex-direction:column; align-items:center; gap:14px; }
+.preview-panel h2 { font-size:0.72rem; font-weight:700; color:#666; align-self:flex-start; text-transform:uppercase; letter-spacing:1.5px; }
+
+.canvas-wrap { width:100%; max-width:300px; position:relative; }
+#previewCanvas { width:100%; border-radius:16px; display:block; box-shadow:0 16px 50px #0005; }
+
+.empty-state { width:100%; max-width:300px; aspect-ratio:9/16; background:#1e1e1e; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:#444; border:2px dashed #2a2a2a; }
+.empty-state .icon { font-size:3.5rem; }
+.empty-state p { font-size:0.85rem; }
+
+.dl-btn { width:100%; max-width:300px; padding:12px; background:#fff; color:#111; font-weight:900; font-size:0.95rem; border:none; border-radius:11px; cursor:pointer; font-family:'Rubik',sans-serif; display:none; transition:background 0.2s; }
+.dl-btn:hover { background:#eee; }
+.dl-btn.show { display:block; }
+</style>
+</head>
+<body>
+
+<h1>🔥 מחולל <span>סטורי</span> מוצר</h1>
+
+<div class="layout">
+
+  <!-- INPUT -->
+  <div class="input-panel">
+    <h2>פרטי המוצר</h2>
+
+    <label class="upload-zone" for="imgInput" id="uploadZone">
+      <div id="uploadContent">
+        <div class="icon">📷</div>
+        <p>העלה תמונת מוצר</p>
+      </div>
+    </label>
+    <input type="file" id="imgInput" accept="image/*">
+
+    <div class="field-row">
+      <div class="field"><label>מותג</label><input type="text" id="brand" placeholder="SAMSON"></div>
+      <div class="field"><label>שם מוצר</label><input type="text" id="pname" placeholder="Q2U Pack"></div>
+    </div>
+    <div class="field"><label>מחיר</label><input type="text" id="price" placeholder="$109.99"></div>
+
+    <div class="tag-section">
+      <label>כיתוב עליון</label>
+      <div class="tag-presets">
+        <span class="tag-preset" onclick="setTag(this)">🔥 HOT DEAL</span>
+        <span class="tag-preset" onclick="setTag(this)">⚡ LIMITED STOCK</span>
+        <span class="tag-preset" onclick="setTag(this)">🎯 BEST PRICE</span>
+        <span class="tag-preset" onclick="setTag(this)">💥 CRAZY SALE</span>
+        <span class="tag-preset" onclick="setTag(this)">🚀 NEW ARRIVAL</span>
+      </div>
+      <div class="field" style="margin:0"><input type="text" id="tagline" placeholder="כתוב כיתוב משלך..."></div>
+    </div>
+
+    <div class="color-section">
+      <label>🎨 פלטה — שני צבעים</label>
+      <div class="dual-color-row">
+        <div class="color-slot">
+          <span class="slot-label">צבע A</span>
+          <div class="color-chips" id="chips1">
+            <div class="chip active" data-color="#ff3cac" style="background:#ff3cac" onclick="setChip1(this)"></div>
+            <div class="chip" data-color="#facc15" style="background:#facc15" onclick="setChip1(this)"></div>
+            <div class="chip" data-color="#22c55e" style="background:#22c55e" onclick="setChip1(this)"></div>
+            <div class="chip" data-color="#3b82f6" style="background:#3b82f6" onclick="setChip1(this)"></div>
+            <div class="chip" data-color="#ff5c35" style="background:#ff5c35" onclick="setChip1(this)"></div>
+            <div class="chip" data-color="#ffffff" style="background:#fff;border:2px solid #444" onclick="setChip1(this)"></div>
+            <div class="chip" data-color="#111111" style="background:#111;border:2px solid #444" onclick="setChip1(this)"></div>
+          </div>
+        </div>
+        <div class="color-slot">
+          <span class="slot-label">צבע B</span>
+          <div class="color-chips" id="chips2">
+            <div class="chip" data-color="#ff3cac" style="background:#ff3cac" onclick="setChip2(this)"></div>
+            <div class="chip active" data-color="#facc15" style="background:#facc15" onclick="setChip2(this)"></div>
+            <div class="chip" data-color="#22c55e" style="background:#22c55e" onclick="setChip2(this)"></div>
+            <div class="chip" data-color="#3b82f6" style="background:#3b82f6" onclick="setChip2(this)"></div>
+            <div class="chip" data-color="#ff5c35" style="background:#ff5c35" onclick="setChip2(this)"></div>
+            <div class="chip" data-color="#ffffff" style="background:#fff;border:2px solid #444" onclick="setChip2(this)"></div>
+            <div class="chip" data-color="#111111" style="background:#111;border:2px solid #444" onclick="setChip2(this)"></div>
+          </div>
+        </div>
+      </div>
+      <div class="color-combo-preview">
+        <span id="prevTagline" style="font-family:Anton,sans-serif;font-size:1rem;color:#ff3cac">🔥 HOT DEAL&nbsp;</span>
+        <span id="prevBrand"   style="font-family:Anton,sans-serif;font-size:1rem;color:#facc15">BRAND&nbsp;</span>
+        <span id="prevPrice"   style="font-family:Anton,sans-serif;font-size:1.2rem;color:#ff3cac">$99</span>
+      </div>
+    </div>
+
+    <button class="generate-btn" id="genBtn" onclick="generate()">✨ צור סטורי</button>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-panel">
+    <h2>תצוגה מקדימה</h2>
+
+    <div class="empty-state" id="emptyState">
+      <div class="icon">📱</div>
+      <p>הסטורי יופיע כאן</p>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap" style="display:none;">
+      <canvas id="previewCanvas" width="1080" height="1920"></canvas>
+    </div>
+
+    <button class="dl-btn show" id="dlBtn" onclick="recordVideo()" style="background:linear-gradient(135deg,#ff3cac,#ff6b35);color:#fff;">🎬 הורד סרטון</button>
+    <div id="recStatus" style="display:none;color:#ff3cac;font-size:0.82rem;text-align:center;font-weight:700;margin-top:6px;">⏺ מקליט... <span id="recTimer">6</span> שניות</div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let imgData = null;
+let uploadedImg = null;
+let color1 = '#ff3cac';
+let color2 = '#facc15';
+let saleAnim = 0;
+let animFrame = null;
+
+let W = 1080, H = 1920;
+const canvas = document.getElementById('previewCanvas');
+const ctx = canvas.getContext('2d');
+
+// ── Font loading ───────────────────────────────────────
+const antonFont  = new FontFace('Anton',  'url(https://fonts.gstatic.com/s/anton/v25/1Ptgg87LROyAm0K08i4gS7lu.woff2)');
+const rubikFont  = new FontFace('Rubik',  'url(https://fonts.gstatic.com/s/rubik/v28/iJWZBXyIfDnIV5PNhY1KTN7Z-Yh-B4iFV0U1dYPFkZVOA6w.woff2)');
+Promise.all([antonFont.load(), rubikFont.load()]).then(fonts => {
+  fonts.forEach(f => document.fonts.add(f));
+}).catch(() => {});
+
+// ── Upload ─────────────────────────────────────────────
+document.getElementById('imgInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    imgData = ev.target.result;
+    document.getElementById('uploadContent').innerHTML = `<img src="${imgData}" alt="">`;
+    const img = new Image();
+    img.onload = () => {
+      uploadedImg = img;
+      W = img.naturalWidth;
+      H = img.naturalHeight;
+      canvas.width  = W;
+      canvas.height = H;
+      drawCard();
+    };
+    img.src = imgData;
+  };
+  reader.readAsDataURL(file);
+});
+
+// ── Controls ───────────────────────────────────────────
+function setTag(el) { document.getElementById('tagline').value = el.textContent.trim(); drawCard(); }
+
+function setChip1(el) {
+  document.querySelectorAll('#chips1 .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active'); color1 = el.dataset.color;
+  document.getElementById('prevTagline').style.color = color1;
+  document.getElementById('prevPrice').style.color = color1;
+  drawCard();
+}
+function setChip2(el) {
+  document.querySelectorAll('#chips2 .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active'); color2 = el.dataset.color;
+  document.getElementById('prevBrand').style.color = color2;
+  drawCard();
+}
+
+['brand','pname','price','tagline'].forEach(id =>
+  document.getElementById(id).addEventListener('input', drawCard)
+);
+
+// ── Draw ───────────────────────────────────────────────
+function drawCard() {
+  const brand   = document.getElementById('brand').value.trim().toUpperCase();
+  const pname   = document.getElementById('pname').value.trim().toUpperCase();
+  const price   = document.getElementById('price').value.trim();
+  const tagline = document.getElementById('tagline').value.trim() || '🔥 HOT DEAL';
+
+  // sc = scale factor relative to reference size 1080px wide
+  const sc = W / 1080;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // BG fallback
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(0, 0, W, H);
+
+  // Product image — drawn at exact uploaded resolution, no cropping, no padding
+  if (uploadedImg) {
+    ctx.drawImage(uploadedImg, 0, 0, W, H);
+
+    // Dark overlay so text is readable
+    const overlay = ctx.createLinearGradient(0, 0, 0, H);
+    overlay.addColorStop(0,   'rgba(0,0,0,0.72)');
+    overlay.addColorStop(0.35,'rgba(0,0,0,0.18)');
+    overlay.addColorStop(0.65,'rgba(0,0,0,0.18)');
+    overlay.addColorStop(1,   'rgba(0,0,0,0.78)');
+    ctx.fillStyle = overlay;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // ── TAGLINE (top) ──
+  ctx.save();
+  ctx.font = `bold ${Math.round(88*sc)}px Anton`;
+  ctx.fillStyle = color1;
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = Math.round(20*sc);
+  ctx.fillText(tagline, W/2, Math.round(155*sc));
+  ctx.restore();
+
+  // ── BRAND ──
+  ctx.save();
+  ctx.font = `bold ${Math.round(110*sc)}px Anton`;
+  ctx.fillStyle = color2;
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)';
+  ctx.shadowBlur = Math.round(24*sc);
+  ctx.fillText(brand || 'BRAND', W/2, Math.round(275*sc));
+  ctx.restore();
+
+  // ── PRODUCT NAME (multi-line) ──
+  ctx.save();
+  const nameSz = Math.round(72*sc);
+  ctx.font = `bold ${nameSz}px Rubik`;
+  ctx.fillStyle = color1;
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)';
+  ctx.shadowBlur = Math.round(18*sc);
+  const nameLines = wrapText(ctx, pname || 'PRODUCT NAME', W - Math.round(120*sc), nameSz);
+  nameLines.forEach((line, i) => ctx.fillText(line, W/2, Math.round(375*sc) + i * Math.round(88*sc)));
+  ctx.restore();
+
+  // ── PRICE AREA (bottom) ──
+  const saleBarH = Math.round(110*sc);
+  const priceY = H - saleBarH - Math.round(280*sc);
+
+  ctx.save();
+  ctx.font = `bold ${Math.round(65*sc)}px Anton`;
+  ctx.fillStyle = color2;
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.shadowBlur = Math.round(16*sc);
+  ctx.fillText('Only', W/2, priceY);
+  ctx.restore();
+
+  ctx.save();
+  ctx.font = `bold ${Math.round(195*sc)}px Anton`;
+  ctx.fillStyle = color1;
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(0,0,0,0.7)';
+  ctx.shadowBlur = Math.round(30*sc);
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+  ctx.lineWidth = Math.round(7*sc);
+  ctx.lineJoin = 'round';
+  ctx.strokeText(price || '$0', W/2, priceY + Math.round(185*sc));
+  ctx.fillText(price || '$0', W/2, priceY + Math.round(185*sc));
+  ctx.restore();
+
+  // ── SALE BAR ──
+  drawSaleBar(sc);
+
+  // Show canvas
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('canvasWrap').style.display = 'block';
+  document.getElementById('dlBtn').classList.add('show');
+}
+
+function drawSaleBar(sc) {
+  if (!sc) sc = W / 1080;
+  const fontSize = Math.round(90*sc);
+  const barH = Math.round(130*sc);
+  const barY = H - barH;
+
+  // No background — just shadow so text pops off any image
+  ctx.save();
+  ctx.font = `bold ${fontSize}px Anton`;
+  ctx.textAlign = 'left';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)';
+  ctx.shadowBlur = Math.round(18*sc);
+
+  // Scrolling ticker: saleAnim 0→1 moves text one full repeat leftward
+  const saleStr = '🔥  SALE  ✦  SALE  ✦  SALE  ✦  SALE  ✦  SALE  ✦  SALE  🔥  ';
+  const strW = ctx.measureText(saleStr).width;
+
+  // Clip to bar area
+  ctx.beginPath();
+  ctx.rect(0, barY, W, barH);
+  ctx.clip();
+
+  // Two-stroke text: outline then fill, for max readability over any bg
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.lineWidth = Math.round(10*sc);
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = color1;
+
+  const textY = barY + Math.round(96*sc);
+  // offset scrolls 0 → -strW over one full cycle
+  const offset = -(saleAnim % 1) * strW;
+
+  // Draw enough repeats to fill width
+  for (let x = offset; x < W + strW; x += strW) {
+    ctx.strokeText(saleStr, x, textY);
+    ctx.fillText(saleStr, x, textY);
+  }
+
+  ctx.restore();
+}
+
+// ── Animation loop for SALE bar ───────────────────────
+function startAnim() {
+  let last = null;
+  function tick(ts) {
+    if (!last) last = ts;
+    const dt = (ts - last) / 1000;
+    last = ts;
+    saleAnim = (saleAnim + dt * 0.12) % 1;
+    // Only redraw sale bar if card is visible
+    if (document.getElementById('canvasWrap').style.display !== 'none') {
+      // Redraw full card (fast)
+      drawCard();
+    }
+    animFrame = requestAnimationFrame(tick);
+  }
+  animFrame = requestAnimationFrame(tick);
+}
+startAnim();
+
+// ── Text wrap helper ──────────────────────────────────
+function wrapText(ctx, text, maxW, size) {
+  if (!text) return [''];
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur) {
+      lines.push(cur); cur = w;
+    } else { cur = test; }
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [text];
+}
+
+// ── Generate (Claude AI) ──────────────────────────────
+async function generate() {
+  const name  = (document.getElementById('brand').value + ' ' + document.getElementById('pname').value).trim();
+  const price = document.getElementById('price').value.trim();
+  const tagline = document.getElementById('tagline').value.trim();
+  if (!name && !imgData) { alert('אנא הכנס שם מוצר או העלה תמונה'); return; }
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true; btn.textContent = '⏳ מייצר...';
+
+  const needsClaude = imgData && !name;
+  if (needsClaude) {
+    try {
+      const prompt = `You are a product card generator.
+Analyze the product image.
+Product info: "${name || 'unknown'}"
+${tagline ? `Tagline: "${tagline}"` : 'Generate a short punchy ALL CAPS tagline (max 4 words, 1 emoji).'}
+Return ONLY valid JSON:
+{"brand":"brand ALL CAPS","productName":"product name no brand ALL CAPS max 5 words","tagline":"hype phrase"}`;
+
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:200,
+          messages:[{ role:'user', content:[
+            {type:'image', source:{type:'base64', media_type: imgData.split(';')[0].split(':')[1], data: imgData.split(',')[1]}},
+            {type:'text', text:prompt}
+          ]}]
+        })
+      });
+      const data = await res.json();
+      const text = data.content?.find(b=>b.type==='text')?.text||'';
+      const p = JSON.parse(text.replace(/```json|```/g,'').trim());
+      if (p.brand)       document.getElementById('brand').value   = p.brand;
+      if (p.productName) document.getElementById('pname').value   = p.productName;
+      if (p.tagline && !tagline) document.getElementById('tagline').value = p.tagline;
+    } catch(e) {}
+  }
+
+  drawCard();
+  btn.disabled = false; btn.textContent = '✨ צור סטורי';
+}
+
+// ── Record video ─────────────────────────────────────
+function recordVideo() {
+  const DURATION = 4000;
+  const FPS = 30;
+  const btn = document.getElementById('dlBtn');
+  const status = document.getElementById('recStatus');
+
+  if (!MediaRecorder.isTypeSupported('video/webm;codecs=vp9') &&
+      !MediaRecorder.isTypeSupported('video/webm')) {
+    alert('הדפדפן שלך לא תומך בהקלטת וידאו. נסה Chrome.');
+    return;
+  }
+
+  const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ? 'video/webm;codecs=vp9' : 'video/webm';
+
+  // Record at display size (fast), not full res
+  const recCanvas = document.createElement('canvas');
+  const RECW = Math.min(W, 1080), RECH = Math.round(RECW * H / W);
+  recCanvas.width = RECW; recCanvas.height = RECH;
+  const rctx = recCanvas.getContext('2d');
+
+  const stream = recCanvas.captureStream(FPS);
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000 });
+  const chunks = [];
+
+  recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.download = 'product-story.webm';
+    a.href = url; a.click();
+    URL.revokeObjectURL(url);
+    btn.disabled = false;
+    btn.textContent = '🎬 הורד סרטון';
+    status.style.display = 'none';
+  };
+
+  recorder.start(100);
+  btn.disabled = true;
+  btn.textContent = '⏺ מקליט...';
+  status.style.display = 'block';
+
+  let elapsed = 0;
+  let countdown = Math.ceil(DURATION / 1000);
+  document.getElementById('recTimer').textContent = countdown;
+
+  const interval = setInterval(() => {
+    elapsed += 1000 / FPS;
+    countdown = Math.ceil((DURATION - elapsed) / 1000);
+    if (countdown >= 0) document.getElementById('recTimer').textContent = countdown;
+
+    // Copy main canvas to recording canvas (scaled)
+    rctx.drawImage(canvas, 0, 0, RECW, RECH);
+
+    if (elapsed >= DURATION) {
+      clearInterval(interval);
+      recorder.stop();
+    }
+  }, 1000 / FPS);
+}
+</script>
+</body>
+</html>
